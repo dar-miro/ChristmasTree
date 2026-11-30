@@ -54,7 +54,7 @@ function canvasTexture(canvas) {
 }
 
 /** Текстура прикраси: фон + орнамент. Повертає null, якщо орнаменту немає або дані некоректні. */
-function makePatternTexture(row) {
+export function makePatternTexture(row) {
   if (!row.pattern || !PATTERN_IDS.has(row.pattern)) return null;
   if (!HEX.test(row.background_color) || !HEX.test(row.pattern_color || '')) return null;
   const c = document.createElement('canvas');

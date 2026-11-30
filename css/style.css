@@ -259,3 +259,47 @@ body.editing #hint { display: none; }
 #pick-bar #pick-ok { background: var(--berry); color: #fff; font-weight: 800; }
 #pick-bar #pick-ok:disabled { opacity: .5; cursor: default; }
 body.picking #create-btn, body.picking #my-btn, body.picking #hint { display: none; }
+/* ---------- Підказка «Про проєкт» ---------- */
+#info-btn {
+  position: fixed; left: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3;
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  background: rgba(42,24,52,.85); color: var(--cream); font-size: 13px; font-weight: 700;
+  transition: background-color .18s;
+}
+#info-btn:hover { background: var(--plum-hi); }
+
+#info-pop {
+  position: fixed; left: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 4;
+  width: 280px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 16px 18px;
+  border-radius: 18px; border: 1px solid var(--line); background: rgba(42,24,52,.96);
+  color: var(--cream); box-shadow: 0 12px 36px rgba(0,0,0,.5); font: 14px/1.45 var(--body);
+  animation: ed-in .2s ease-out;
+}
+#info-pop h3 { margin: 0 24px 8px 0; font: 400 20px var(--display); }
+#info-pop p { margin: 0 0 8px; }
+#info-pop .info-team { margin: 0; color: var(--gold); }
+#info-close {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+#info-close:hover { background: var(--plum-hi); color: var(--cream); }
+
+body.picking #info-btn, body.picking #info-pop { display: none; }
+@media (prefers-reduced-motion: reduce) { #info-pop { animation: none; } }
+/* ---------- Панель адміністратора ---------- */
+#admin-bar {
+  position: fixed; left: 12px; top: 52px; z-index: 3; max-width: min(300px, calc(100vw - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; box-sizing: border-box; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 14px; background: rgba(42,24,52,.88);
+  color: var(--cream); font-size: 12px;
+}
+#admin-bar b { width: 100%; color: var(--gold); }
+#admin-bar button {
+  padding: 7px 11px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--plum-hi); color: var(--cream); font-size: 12px; font-weight: 700;
+}
+#admin-bar button:hover:not(:disabled) { background: #4a2f59; }
+#admin-bar button:disabled { opacity: .6; cursor: default; }
+#adm-msg { width: 100%; line-height: 1.4; color: var(--pine); }
+#adm-msg.err { color: #ffb0b8; }
+body.picking #admin-bar, body.editing #admin-bar { display: none; }

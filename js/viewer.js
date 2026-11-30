@@ -132,7 +132,7 @@ export function createViewer(three, { getCtx, onDeleted }) {
   function hideCard() { card.classList.add('hidden'); }
 
   function showCard(row) {
-    const { user, isAdmin } = getCtx();
+    const { user, isAdmin, isOpen } = getCtx();
     const mine = !!user && row.user_id === user.id;
     q('.oc-name').textContent = `${row.first_name} ${row.last_name}`;
     q('.oc-group').textContent = `Група: ${row.group_name}` + (mine ? ' · ваша прикраса' : '');
@@ -140,7 +140,7 @@ export function createViewer(three, { getCtx, onDeleted }) {
     cm.textContent = row.comment || '';
     cm.classList.toggle('hidden', !row.comment);
     const del = q('.oc-del');
-    del.classList.toggle('hidden', !canDelete(row, user, isAdmin));
+    del.classList.toggle('hidden', !canDelete(row, user, isAdmin, isOpen));
     del.textContent = mine ? 'Видалити мою прикрасу' : 'Видалити (адмін)';
     q('.oc-error').classList.add('hidden');
     card.classList.remove('hidden');

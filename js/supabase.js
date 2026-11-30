@@ -17,7 +17,7 @@ export function friendlyError(error) {
     if ((error.message || '').includes('slot')) return 'Це місце вже зайняте. Оберіть інше.';
     return 'У вас уже є прикраса на ялинці. Видаліть її, щоб створити нову.';
   }
-  if (error.code === '42501') return 'Дію заборонено: вона недоступна для вашого облікового запису або поза періодом активності.';
+  if (error.code === '42501') return 'Дію заборонено: вона недоступна для вашого облікового запису, або ялинку закрито адміністраторами.';
   if (error.code === '23514') return 'Деякі поля заповнені некоректно.';
   if (error.message === 'Failed to fetch') return 'Немає зв’язку з базою даних.';
   return error.message || 'Помилка бази даних';
@@ -75,7 +75,7 @@ export async function deleteOrnament(id) {
   const { data, error } = await supabase.from('ornaments').delete().eq('id', id).select();
   if (error) throw error;
   if (!data || data.length === 0) {
-    const e = new Error('Немає прав на видалення цієї прикраси');
+    const e = new Error('Немає прав на видалення цієї прикраси, або ялинку закрито.');
     e.code = '42501';
     throw e;
   }
@@ -104,4 +104,24 @@ export async function uploadTexture(blob) {
     throw new Error('Не вдалося зберегти малюнок. Спробуйте ще раз.');
   }
   return bucket.getPublicUrl(path).data.publicUrl;
+}
+// ---------- Стан ялинки (відкрита / закрита) ----------
+
+export async function fetchIsOpen() {
+  const { data, error } = await supabase
+    .from('settings').select('is_open').eq('id', 1).single();
+  if (error) throw error;
+  return data.is_open;
+}
+
+/** Лише адміністратор: RLS не пустить інших, тоді рядків у відповіді не буде */
+export async function setIsOpen(value) {
+  const { data, error } = await supabase
+    .from('settings').update({ is_open: value }).eq('id', 1).select();
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    const e = new Error('Немає прав змінювати стан ялинки');
+    e.code = '42501';
+    throw e;
+  }
 }
