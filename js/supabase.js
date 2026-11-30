@@ -80,3 +80,28 @@ export async function deleteOrnament(id) {
     throw e;
   }
 }
+
+// ---------- Картинки з малюнком і написом ----------
+
+// Потрібне сховище textures — один раз виконайте sql/storage.sql у Supabase.
+export const TEXTURE_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/textures/`;
+
+/** Завантажує картинку у власну теку користувача й повертає адресу для колонки texture_url. */
+export async function uploadTexture(blob) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Вхід не виконано. Оновіть сторінку.');
+  const path = `${session.user.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const bucket = supabase.storage.from('textures');
+  const { error } = await bucket.upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+  if (error) {
+    console.error(error);
+    if (/bucket not found/i.test(error.message)) {
+      throw new Error('Збереження малюнків ще не ввімкнене в базі (sql/storage.sql). Без малюнка й напису прикрасу можна опублікувати.');
+    }
+    if (/row-level security/i.test(error.message)) {
+      throw new Error('Не можна зберегти малюнок: можливо, у вас уже є прикраса.');
+    }
+    throw new Error('Не вдалося зберегти малюнок. Спробуйте ще раз.');
+  }
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
