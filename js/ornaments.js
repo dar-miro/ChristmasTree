@@ -1,15 +1,16 @@
 // Відображення прикрас на ялинці (TREE-02).
-// Поки що всі форми малюються як куля; інші форми додамо пізніше.
+// Форми описані в shapes.js; малюнок і написи приходять картинкою з texture_url.
 import * as THREE from 'three';
 import { SLOTS } from './slots-config.js';
 import { PATTERN_IDS, drawPattern } from './patterns.js';
 import { ORNAMENT_RADIUS } from './scene-config.js';
+import { buildOrnament, gold, shapeId, TEX_W, TEX_H } from './shapes.js';
+import { TEX_CELL } from './art.js';
+import { TEXTURE_PREFIX } from './supabase.js';
 
 export const RADIUS = ORNAMENT_RADIUS;
 const K = RADIUS / 0.2;   // множник для кришечки й петельки
-const TEX_W = 512, TEX_H = 256, TEX_CELL = 32;   // 16 клітинок по колу кульки
 const HEX = /^#[0-9a-f]{6}$/i;
-const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 });
 
 /** Резервні місця: спіраль по конусу, якщо слотів немає ніде */
 function fallbackSlots(treeGroup, count = 12) {
@@ -45,37 +46,55 @@ export function getSlots(three) {
   return fallbackSlots(three.tree);
 }
 
-/** Текстура кульки: фон + орнамент. Повертає null, якщо орнаменту немає або дані некоректні. */
-function makePatternTexture(row) {
+function canvasTexture(canvas) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Текстура прикраси: фон + орнамент. Повертає null, якщо орнаменту немає або дані некоректні. */
+export function makePatternTexture(row) {
   if (!row.pattern || !PATTERN_IDS.has(row.pattern)) return null;
   if (!HEX.test(row.background_color) || !HEX.test(row.pattern_color || '')) return null;
   const c = document.createElement('canvas');
   c.width = TEX_W;
   c.height = TEX_H;
   drawPattern(c.getContext('2d'), TEX_W, TEX_H, row.pattern, row.background_color, row.pattern_color, TEX_CELL);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasTexture(c);
+}
+
+const loader = new THREE.TextureLoader();
+
+/** Картинка з малюнком. Приймаємо лише адреси з нашого сховища: texture_url надсилає клієнт. */
+function loadArtTexture(url, material) {
+  if (typeof url !== 'string' || !url.startsWith(TEXTURE_PREFIX)) return;
+  loader.load(url, tex => {
+    if (material.userData.disposed) return tex.dispose();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    material.map?.dispose();
+    material.map = tex;
+    material.color.set(0xffffff);
+    material.needsUpdate = true;
+  }, undefined, () => console.warn('Не вдалося завантажити малюнок прикраси', url));
 }
 
 export function makeBall(row) {
-  const g = new THREE.Group();
-  const map = makePatternTexture(row);
+  // textureCanvas є лише в превʼю під час вибору місця
+  const map = row.textureCanvas ? canvasTexture(row.textureCanvas) : makePatternTexture(row);
   const material = new THREE.MeshStandardMaterial(
     map
       ? { map, color: 0xffffff, metalness: 0.3, roughness: 0.25 }
       : { color: row.background_color, metalness: 0.3, roughness: 0.25 }
   );
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 32, 24), material);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * K, 0.06 * K, 0.07 * K, 16), gold);
-  cap.position.y = RADIUS + 0.02 * K;
-  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.04 * K, 0.01 * K, 8, 16), gold);
-  loop.position.y = RADIUS + 0.09 * K;
-  // Невидима збільшена сфера: щоб у маленьку кульку було легко влучити кліком
+  material.addEventListener('dispose', () => { material.userData.disposed = true; });
+  if (!row.textureCanvas) loadArtTexture(row.texture_url, material);
+  const { group: g } = buildOrnament(shapeId(row.shape), RADIUS, material);
+  // Невидима збільшена сфера: щоб у маленьку прикрасу було легко влучити кліком
   const hit = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.7, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
   hit.userData.isHit = true;
-  g.add(ball, cap, loop, hit);
+  g.add(hit);
   g.traverse(o => { if (o.isMesh) o.castShadow = !o.userData.isHit; });
   g.userData.ornament = row;   // для кліку (VIEW-01…04)
   return g;
