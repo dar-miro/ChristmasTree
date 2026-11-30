@@ -535,6 +535,7 @@ export function initEditor({ onCreated, pickSlot, onSlotTaken }) {
       resetEditor();
       onCreated(row);
     } catch (err) {
+      console.log('texture_url =', JSON.stringify(fields.texture_url));
       console.error(err);
       if (err.code === '23505' && (err.message || '').includes('slot')) {
         slotIndex = null;               // місце встигли зайняти
