@@ -1,7 +1,7 @@
 // Точка входу: збирає сцену, базу даних і права доступу.
 import { createTreeScene } from './tree.js';
 import { addDecor } from './decor.js';
-import { renderOrnaments } from './ornaments.js';
+import { renderOrnaments, getSlots } from './ornaments.js';
 import { initEditor } from './editor.js';
 import { createViewer } from './viewer.js';
 import { ensureSession, checkIsAdmin, fetchOrnaments, fetchIsOpen, friendlyError } from './supabase.js';
@@ -51,6 +51,13 @@ function renderBanner() {
   const b = $('banner');
   b.textContent = state.isOpen ? '' : 'Ялинку закрито адміністраторами. Додавати й видаляти прикраси поки що не можна.';
   b.classList.toggle('hidden', state.isOpen);
+}
+/** Лічильник прикрас на ялинці */
+function renderCounter() {
+  const el = $('counter');
+  const total = getSlots(state.three).length;
+  el.textContent = `Прикрас: ${state.ornaments.length} з ${total}`;
+  el.classList.remove('hidden');
 }
 function redraw() {
   renderCounter();
